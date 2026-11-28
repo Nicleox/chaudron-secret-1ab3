@@ -21,6 +21,9 @@
     [1094, 886], [1000, 899], [833, 899]];
   const SILHOUETTE = DROITE.concat(DROITE.slice().reverse().map(([x, y]) => [1666 - x, y])).map(([x, y]) => [x * S1, y * S1]);
   const POIGNEES = [[1090, 428, 1200, 580], [466, 428, 576, 580]].map((b) => b.map((v) => v * S1));
+  // téléphone étroit en portrait : largeur de scène montrée (chaudron, poignées et cristaux),
+  // bandes coupées en haut et en bas (cadre doré du décor), effacées dans un ciel et un sol prolongés
+  const VISW = 1080, C1 = 105, C2 = 1048, F1 = 170, F2 = 62, PIED = 1022;
   const OR = [238, 178, 60];
   const BLANC = [255, 255, 245];
 
@@ -28,10 +31,12 @@
     scene: $('scene'), decorFin: $('decorFin'), vAmb: $('vAmb'), vFin: $('vFin'), fx: $('fx'), fx2: $('fx2'),
     haut: $('haut'), titre: $('titre'), consigne: $('consigne'), med: $('medaillon'), reponse: $('reponse'),
     feuille: $('feuille'), neutre: $('neutre'), eclair: $('eclair'), revoir: $('revoir'), son: $('son'), voile: $('voile'),
-    clavier: $('clavier'), annonce: $('annonce'),
+    clavier: $('clavier'), annonce: $('annonce'), cadre: $('cadre'), decor: $('decor'),
+    ext: $('ext'), extHaut: $('extHaut'), extBas: $('extBas'),
   };
+  const finsExt = Array.from(document.querySelectorAll('#ext .eb'));
   const sonde = document.createElement('div');   // lit la marge de sécurité (encoche) du téléphone
-  sonde.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px)';
+  sonde.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
   document.body.appendChild(sonde);
   const cfx = el.fx.getContext('2d');
   const cfx2 = el.fx2.getContext('2d');
@@ -46,17 +51,87 @@
   const L = { s: 1, ox: 0, oy: 0, vw: 1, vh: 1, dpr: 1, titre: { x0: 0, y0: 0, x1: 0, y1: 0 } };
   let allege = false;             // passe à vrai si le téléphone peine (images trop lentes) : canvas en 1x, moins d'étoiles
   let ema = 0, tPrec = 0, tDer = 0, lentes = 0;
+  // teintes du ciel (haut du décor) et du sol (bas du décor), colonne par colonne, médiane : ornements et étincelles écartés
+  function teintes(img, y0, y1) {
+    const n = 96, h = 16, nb = 16, cv = document.createElement('canvas');
+    cv.width = n; cv.height = h;
+    const x = cv.getContext('2d', { willReadFrequently: true });
+    const k = img.naturalHeight / SH;
+    x.drawImage(img, 0, y0 * k, img.naturalWidth, (y1 - y0) * k, 0, 0, n, h);
+    const d = x.getImageData(0, 0, n, h).data, arr = [], w = n / nb;
+    for (let b = 0; b < nb; b++) {   // 16 bandes de 120 px de scène : médiane par bande, puis lissage léger
+      const col = [[], [], []];
+      for (let i = b * w; i < (b + 1) * w; i++) for (let j = 0; j < h; j++) for (let c = 0; c < 3; c++) col[c].push(d[(j * n + i) * 4 + c]);
+      arr.push(col.map((v) => v.sort((p, q) => p - q)[v.length >> 1]));
+    }
+    const at = (i) => arr[clamp(i, 0, nb - 1)];
+    const lisse = arr.map((c, i) => c.map((v, j) => Math.round((at(i - 2)[j] + 2 * at(i - 1)[j] + 3 * v + 2 * at(i + 1)[j] + at(i + 2)[j]) / 9)));
+    return `linear-gradient(to right, ${lisse.map((c, i) => `rgb(${c.join(',')}) ${((i + 0.5) / nb * 100).toFixed(1)}%`).join(', ')})`;
+  }
+  function poseMasque(n, g) { n.style.webkitMaskImage = n.style.maskImage = g; }
+  function peindreExt(img, cls) {
+    try {
+      el.extHaut.querySelector(cls).style.background = teintes(img, C1 + F1 * 0.45, C1 + F1);
+      el.extBas.querySelector(cls).style.background = teintes(img, 1004, 1040);
+    } catch (e) { /* image illisible : le fond uni de la page reste */ }
+  }
   function miseEnPage() {
     const vw = window.innerWidth, vh = window.innerHeight;
     const portrait = vh >= vw;
-    const d = portrait ? Math.min(vw * 0.64, vh * 0.4) : Math.min(vw * 0.7, vh * 0.36);
-    const s = Math.max(d / (2 * MR), vw / SW, vh / SH);
-    const ox = clamp(vw / 2 - MX * s, vw - SW * s, 0);
-    const oy = clamp(vh * (portrait ? 0.6 : 0.62) - MY * s, vh - SH * s, 0);
-    Object.assign(L, { s, ox, oy, vw, vh, dpr: allege ? 1 : Math.min(window.devicePixelRatio || 1, 2) });
+    const etroit = portrait && vw < 600;
+    const sat = parseFloat(getComputedStyle(sonde).paddingTop) || 0;
+    const sab = parseFloat(getComputedStyle(sonde).paddingBottom) || 0;
+    let hc = el.consigne.offsetHeight + 6;
+    const ratio = (el.titre.naturalHeight && el.titre.naturalWidth) ? el.titre.naturalHeight / el.titre.naturalWidth
+      : (+el.titre.getAttribute('height') || 286) / 1100;   // proportions propres de l'image du titre
+    let s, ox, oy;
+    if (etroit) {
+      // scène moins zoomée : chaudron entier et cristaux ; le chaudron descend vers le bas de l'écran
+      s = vw / VISW;
+      ox = vw / 2 - MX * s;
+      const bas = clamp(vh * 0.085, 58, 84) + sab;
+      oy = Math.min(vh - bas - C2 * s, vh * 0.75 - MY * s);
+    } else {
+      const d = portrait ? Math.min(vw * 0.64, vh * 0.4) : Math.min(vw * 0.7, vh * 0.36);
+      s = Math.max(d / (2 * MR), vw / SW, vh / SH);
+      ox = clamp(vw / 2 - MX * s, vw - SW * s, 0);
+      oy = clamp(vh * (portrait ? 0.6 : 0.62) - MY * s, vh - SH * s, 0);
+      if (portrait) {
+        // place pour le titre et la consigne : on descend le chaudron juste ce qu'il faut (bas du cadre doré coupé)
+        const top0 = Math.max(8 + sat, oy + 34 * s);
+        const besoin = top0 + Math.min(vw * 0.92, 960 * s) * ratio + hc - (oy + 440 * s - 10);
+        if (besoin > 0) oy = Math.min(0, Math.max(oy, Math.min(oy + besoin, vh - PIED * s)));
+      }
+    }
+    document.documentElement.classList.toggle('etroit', etroit);
+    Object.assign(L, { s, ox, oy, vw, vh, etroit, dpr: allege ? 1 : Math.min(window.devicePixelRatio || 1, 2) });
     el.scene.style.width = SW + 'px';
     el.scene.style.height = SH + 'px';
     el.scene.style.transform = `translate(${ox}px,${oy}px) scale(${s})`;
+
+    // ciel et sol prolongés, seulement sur téléphone étroit
+    el.ext.hidden = !etroit;
+    if (etroit) {
+      // fondu haut et bas ; petit ornement du cadre sous le chaudron (étoile) effacé
+      const g = `linear-gradient(to bottom, transparent ${C1}px, #000 ${C1 + F1}px, #000 ${C2 - F2}px, rgba(0,0,0,.82) ${C2 - 34}px, transparent ${C2}px)`;
+      const trou = `radial-gradient(circle 58px at ${CX}px ${C2 - 6}px, transparent 55%, #000 100%)`;
+      el.cadre.style.webkitMaskImage = el.cadre.style.maskImage = `${g}, ${trou}`;
+      el.cadre.style.webkitMaskComposite = 'source-in';
+      el.cadre.style.maskComposite = 'intersect';
+      el.cadre.style.clipPath = `inset(${C1 + 2}px 0 ${SH - C2 + 2}px 0)`;   // rien n'est peint hors du fondu (bord d'image)
+      const hs = el.extHaut.style, bs = el.extBas.style;
+      hs.left = bs.left = ox + 'px';
+      hs.width = bs.width = SW * s + 'px';
+      hs.top = '0px';
+      hs.height = Math.max(0, oy + (C1 + F1) * s + 2) + 'px';   // jusqu'où la scène redevient opaque
+      const yb = Math.floor(oy + (C2 - F2) * s - 2);
+      bs.top = yb + 'px';
+      bs.height = Math.max(0, vh - yb) + 'px';
+    } else {
+      poseMasque(el.cadre, 'none');
+      el.cadre.style.webkitMaskComposite = el.cadre.style.maskComposite = '';
+      el.cadre.style.clipPath = '';
+    }
 
     // médaillon : boîte 420x400 de la scène (images 840x800 des vidéos, à l'échelle 4K)
     const mb = el.med.style;
@@ -68,16 +143,20 @@
     f.left = (210 - MRC) * s + 'px';
     f.top = (200 - MRC) * s + 'px';
     f.width = f.height = 2 * MRC * s + 'px';
-    el.med.style.setProperty('--neutre-fs', Math.round(2 * MRC * s * 0.115) + 'px');
+    el.med.style.setProperty('--neutre-fs', Math.max(13, Math.round(2 * MRC * s * 0.115)) + 'px');
 
-    // titre doré au-dessus du chaudron, consigne dessous, sans mordre sur le bord du chaudron
-    const sat = parseFloat(getComputedStyle(sonde).paddingTop) || 0;
-    const top = Math.max(8 + sat, oy + 34 * s);
-    const bord = oy + 448 * s - 4;   // haut du bord et des poignées du chaudron
-    const hc = el.consigne.offsetHeight + 6;
-    const ratio = (el.titre.height || 1) / 1100;
-    let w = Math.min(vw * 0.92, 960 * s);
+    // titre doré au-dessus du chaudron, consigne dessous, sans mordre sur le bord du chaudron.
+    // Paysage bas (téléphone couché) : titre et consigne dans le ciel libre à gauche du chaudron.
+    const colonne = ox + 500 * s - 10;
+    const cote = !portrait && vh < 520 && colonne >= 150;
+    document.documentElement.classList.toggle('cote', cote);
+    el.haut.style.width = cote ? colonne + 'px' : '';
+    if (cote) hc = el.consigne.offsetHeight + 6;
+    let top = etroit || cote ? 10 + sat : Math.max(8 + sat, oy + 34 * s);
+    const bord = cote ? oy + 760 * s - 8 : oy + 440 * s - 10;  // cristaux (côté) ou haut du bord et des poignées, avec une marge
+    let w = cote ? colonne * 0.94 : Math.min(vw * 0.92, 960 * s);
     if (top + w * ratio + hc > bord) w = Math.max(150, (bord - hc - top) / ratio);
+    if (etroit) top += Math.max(0, (bord - top - w * ratio - hc) * 0.5);   // bloc posé au milieu du ciel
     el.haut.style.top = top + 'px';
     el.titre.style.width = w + 'px';
     const r = el.titre.getBoundingClientRect();
@@ -274,6 +353,7 @@
   });
 
   // ------------------------------------------------------------ couche à gratter
+  const LIBELLE = 'Médaillon doré à gratter : grattez avec le doigt pour découvrir le secret du chaudron';
   let etat = 'attente';          // attente | gratte | revele | neutre
   let H = null;                   // en-tête déchiffré (textes, couleurs)
   let imgQ = null;
@@ -329,6 +409,8 @@
     if (old) { fctx.clearRect(0, 0, n, n); fctx.drawImage(old, 0, 0, n, n); } else dessineFeuille();
   }
 
+  const TRAIT = 0.11, SEUIL = 0.73, SEUIL_AIDE = 0.62;   // largeur du trait (part du diamètre), part à gratter
+  let effort = 0;                                         // ms de grattage actif cumulées
   const doigts = new Map();
   let dernierCalcul = 0;
   function pos(e) {
@@ -340,7 +422,7 @@
     x.globalCompositeOperation = 'destination-out';
     x.globalAlpha = 1;
     x.lineCap = x.lineJoin = 'round';
-    x.lineWidth = fTaille * 0.13;
+    x.lineWidth = fTaille * TRAIT;
     x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0] + 0.01, b[1]); x.stroke();
   }
   function poussiere(cx, cy, nb) {   // paillettes d'or arrachées
@@ -378,6 +460,7 @@
       d.p = p;
     }
     const now = performance.now();
+    if (dist > 0) effort += Math.min(120, now - d.t);
     const v = dist / Math.max(8, now - d.t) * 16 * (400 / fTaille);
     d.t = now;
     sonGrattage(v);
@@ -416,7 +499,8 @@
     if (etat !== 'gratte') return;
     const p = gratte();
     window.__gratte = p;
-    if (p >= 0.55) reveler();
+    // aide : après un long grattage actif, les trois quarts presque atteints suffisent (tremblement, petit écran)
+    if (p >= SEUIL || (p >= SEUIL_AIDE && effort > 20000)) reveler();
   }
 
   // ------------------------------------------------------------ vidéos
@@ -450,6 +534,12 @@
     el.feuille.setAttribute('aria-label', H.a);
     T0 = maintenant() + 0.25;
     if (fin2) {
+      // ciel et sol prolongés : suivent la vague (fondu décalé selon la distance à la potion)
+      const tempo = [[0.45, 1.0], [0.55, 0.7]];
+      finsExt.forEach((n, i) => {
+        n.style.transition = reduit ? 'opacity .6s ease' : `opacity ${tempo[i][1]}s ease ${tempo[i][0]}s`;
+        n.style.opacity = '1';
+      });
       el.decorFin.style.opacity = '1';
       if (reduit) {
         el.decorFin.style.transition = 'opacity .6s ease';
@@ -480,7 +570,7 @@
   }
 
   function masque(n, rr) {   // vague : disque qui part de la potion (repère propre à chaque élément)
-    if (rr === null) { n.style.webkitMaskImage = n.style.maskImage = 'none'; return; }
+    if (rr === null) { n.style.webkitMaskImage = n.style.maskImage = ''; return; }   // retour au masque de la feuille de style (bords fondus)
     const dx = n === el.vFin ? 640 : 0;
     const g = `radial-gradient(circle at ${CX - dx}px ${RIMY}px, #000 ${Math.max(0, rr - 240)}px, transparent ${Math.max(1, rr)}px)`;
     n.style.webkitMaskImage = g;
@@ -618,7 +708,7 @@
       const rr = tr <= 0 ? -1 : 1400 * Math.pow(Math.min(tr / 2.2, 1.5), 0.7);
       if (fin2) {
         if (tr > 2.4) {
-          if (el.decorFin.style.maskImage !== 'none' || el.decorFin.style.webkitMaskImage !== 'none') {
+          if (el.decorFin.style.maskImage || el.decorFin.style.webkitMaskImage) {
             masque(el.decorFin, null); masque(el.vFin, null);
             el.vAmb.pause(); el.vAmb.classList.remove('joue');
           }
@@ -835,12 +925,14 @@
     jouer(el.vAmb);
     el.reponse.classList.remove('pulse');
     el.feuille.classList.remove('fond');
-    el.feuille.setAttribute('aria-label', 'Médaillon doré à gratter du bout du doigt');
+    el.feuille.setAttribute('aria-label', LIBELLE);
     dessineFeuille();
     el.consigne.classList.remove('cache');
     el.revoir.hidden = true;
     el.clavier.hidden = false;
     el.annonce.textContent = '';
+    effort = 0;
+    for (const n of finsExt) { n.style.transition = 'none'; n.style.opacity = '0'; }
     window.__gratte = 0;
   }
   el.revoir.addEventListener('click', () => { audio(); revoir(); });
@@ -858,6 +950,8 @@
 
   async function demarrer() {
     miseEnPage();
+    if (el.decor.complete && el.decor.naturalWidth) peindreExt(el.decor, '.ea');
+    else el.decor.addEventListener('load', () => peindreExt(el.decor, '.ea'), { once: true });
     let attente = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(attente); attente = requestAnimationFrame(() => { miseEnPage(); if (reduit && etat === 'revele') dessinerFeuxFixes(); }); });
     if (!el.titre.complete) el.titre.addEventListener('load', miseEnPage, { once: true });
@@ -875,6 +969,7 @@
 
     p2 = paquet(cle, 'p2.bin').then((u) => {
       el.decorFin.src = u.fin;
+      el.decorFin.decode().then(() => peindreExt(el.decorFin, '.eb')).catch(() => {});
       el.vFin.src = u.vid;
       el.vFin.load();
       return u;
@@ -893,10 +988,14 @@
     redimFeuille();
     el.feuille.hidden = false;
     el.clavier.hidden = false;
-    el.consigne.textContent = 'Grattez le médaillon du bout du doigt';
+    const c1 = document.createElement('span'), c2 = document.createElement('span');
+    c1.className = 'c1'; c1.textContent = 'Grattez-moi';
+    c2.className = 'c2'; c2.textContent = 'Grattez avec le doigt pour découvrir le secret du chaudron';
+    el.consigne.replaceChildren(c1, c2);
+    miseEnPage();
     document.documentElement.dataset.etat = 'pret';
   }
 
-  window.__chaudron = { etat: () => etat, gratte: () => window.__gratte || 0, gerbes: () => gerbes.length, allege: () => allege };
+  window.__chaudron = { etat: () => etat, gratte: () => window.__gratte || 0, gerbes: () => gerbes.length, allege: () => allege, seuil: SEUIL, trait: TRAIT };
   demarrer();
 })();

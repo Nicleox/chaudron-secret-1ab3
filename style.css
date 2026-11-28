@@ -46,7 +46,23 @@ body {
   pointer-events: none;
   contain: layout paint;
 }
-#scene > * {
+/* téléphone étroit en portrait : la scène est montrée plus large ; le haut et le bas du décor (cadre doré)
+   s'effacent dans un ciel et un sol prolongés, teintes relevées dans le décor lui-même */
+#ext[hidden] { display: none; }
+#extHaut, #extBas, #ext .ea, #ext .eb {
+  position: absolute;
+  pointer-events: none;
+}
+#ext .ea, #ext .eb { inset: 0; }
+#ext .eb { opacity: 0; }
+#cadre {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+#cadre > * {
   position: absolute;
   display: block;
 }
@@ -68,6 +84,13 @@ body {
   transition: opacity .6s ease;
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
+}
+/* scène montrée plus large : bords des boucles vidéo fondus plus longuement dans le décor fixe */
+html.etroit #vAmb, html.etroit #vFin {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(to bottom, transparent 13%, #000 36%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(to bottom, transparent 13%, #000 36%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 #vAmb.joue { opacity: 1; }
 #vFin { transition: none; }
@@ -120,6 +143,27 @@ body {
   text-shadow: 0 0 2px rgba(255, 248, 235, 1), 0 0 6px rgba(255, 246, 230, 1), 0 0 14px rgba(255, 240, 220, .95), 0 0 26px rgba(255, 236, 214, .8);
   transition: opacity .5s ease;
 }
+#consigne .c1 {
+  display: block;
+  font-size: clamp(34px, 10vw, 46px);
+  line-height: 1.05;
+  letter-spacing: .01em;
+}
+#consigne .c2 {
+  display: block;
+  margin: .2em auto 0;
+  max-width: 21em;
+  font-size: clamp(18px, 4.9vw, 23px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (min-width: 600px) {
+  #consigne .c2 { max-width: 30em; }
+}
+html.cote #haut { right: auto; }
+html.cote #consigne { padding: 0 .4em; }
+html.cote #consigne .c1 { font-size: 30px; }
+html.cote #consigne .c2 { font-size: 17px; }
 #consigne.cache { opacity: 0; }
 
 /* ---------- médaillon */
