@@ -98,7 +98,7 @@
     const c = H.c.ph, rim = L.oy + (RIMY - 40) * L.s, t = Math.max(0, L.titre.y1 * L.s + L.oy);
     const k = (y) => clamp(y / Math.max(1, rim) * 100, 0, 100).toFixed(1) + '%';
     el.voile.style.height = Math.max(0, rim) + 'px';
-    el.voile.style.background = `linear-gradient(to bottom, ${rgb(c, 0.62)} 0%, ${rgb(c, 0.5)} ${k(t * 0.6)}, ${rgb(c, 0.34)} ${k(t)}, ${rgb(c, 0)} 100%)`;
+    el.voile.style.background = `linear-gradient(to bottom, ${rgb(c, 0.7)} 0%, ${rgb(c, 0.58)} ${k(t * 0.6)}, ${rgb(c, 0.4)} ${k(t)}, ${rgb(c, 0)} 100%)`;
   }
   function enScene(ctx) { ctx.setTransform(L.dpr * L.s, 0, 0, L.dpr * L.s, L.dpr * L.ox, L.dpr * L.oy); }
   function visible() {
@@ -589,14 +589,14 @@
     boucle = 0;
     const t = maintenant();
     const tr = t - T0;
-    // cadence mesurée par secondes pleines ; deux secondes de suite sous 34 images/s -> version allégée
+    // cadence mesurée par secondes pleines ; trois secondes de suite sous 34 images/s -> version allégée
     if (!tPrec || t - tDer > 0.5) { tPrec = t; ema = 0; }   // reprise après une pause : nouvelle fenêtre
     tDer = t;
     ema++;
     if (t - tPrec >= 1) {
       lentes = ema / (t - tPrec) < 34 ? lentes + 1 : 0;
       tPrec = t; ema = 0;
-      if (!allege && etat === 'revele' && tr > 1.5 && lentes >= 2) { allege = true; miseEnPage(); }
+      if (!allege && etat === 'revele' && tr > 1.5 && lentes >= 3) { allege = true; miseEnPage(); }
     }
     let actif = false;
 
@@ -735,7 +735,7 @@
     // traînées : 3 segments par étoile, regroupés par couleur
     const SPAN = 0.32, seg = allege ? [0.66, 0.34] : [0.62, 0.36, 0.16];
     ctx.lineCap = 'round';
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = g.kind === 'o' ? 3.4 : 4.4;
     const parCouleur = new Map();
     for (let q = 0; q < g.n; q++) {
       const f = Math.max(0, 1 - ab / g.life[q]) ** 1.4;
@@ -766,7 +766,13 @@
       if (tard) f *= 0.55 + 0.45 * Math.sin(23 * ab + g.tw[q]);
       if (f <= 0.01) continue;
       const [x, y] = posA(q, ab);
-      tampon(ctx, tete(g.col[q]), x, y, 28, f);
+      if (g.kind === 'o') tampon(ctx, tete(g.col[q]), x, y, 28, f);
+      else {   // palette froide sur ciel froid : tête plus grande + passe additive pour qu'elle ressorte
+        tampon(ctx, tete(g.col[q]), x, y, 34, f);
+        ctx.globalCompositeOperation = 'lighter';
+        tampon(ctx, tete(g.col[q]), x, y, 26, 0.55 * f);
+        ctx.globalCompositeOperation = 'source-over';
+      }
       if (tard && g.kind !== 'p') tampon(ctx, sprite('etoile', g.col[q]), x, y, g.d[q], dens(0.9 * f));
     }
   }
