@@ -73,11 +73,11 @@
     // titre doré au-dessus du chaudron, consigne dessous, sans mordre sur le bord du chaudron
     const sat = parseFloat(getComputedStyle(sonde).paddingTop) || 0;
     const top = Math.max(8 + sat, oy + 34 * s);
-    const bord = oy + (RIMY - 30) * s;
+    const bord = oy + 448 * s - 4;   // haut du bord et des poignées du chaudron
     const hc = el.consigne.offsetHeight + 6;
     const ratio = (el.titre.height || 1) / 1100;
     let w = Math.min(vw * 0.92, 960 * s);
-    if (top + w * ratio + hc > bord) w = Math.max(vw * 0.55, (bord - hc - top) / ratio);
+    if (top + w * ratio + hc > bord) w = Math.max(150, (bord - hc - top) / ratio);
     el.haut.style.top = top + 'px';
     el.titre.style.width = w + 'px';
     const r = el.titre.getBoundingClientRect();
@@ -96,9 +96,9 @@
   function majVoile() {
     if (!H) return;
     const c = H.c.ph, rim = L.oy + (RIMY - 40) * L.s, t = Math.max(0, L.titre.y1 * L.s + L.oy);
-    const k = (y) => clamp(y / Math.max(1, rim) * 100, 0, 100).toFixed(1) + '%';
+    const p1 = clamp(t * 0.6 / Math.max(1, rim) * 100, 0, 40), p2 = clamp(t / Math.max(1, rim) * 100, p1 + 10, 70);
     el.voile.style.height = Math.max(0, rim) + 'px';
-    el.voile.style.background = `linear-gradient(to bottom, ${rgb(c, 0.7)} 0%, ${rgb(c, 0.58)} ${k(t * 0.6)}, ${rgb(c, 0.4)} ${k(t)}, ${rgb(c, 0)} 100%)`;
+    el.voile.style.background = `linear-gradient(to bottom, ${rgb(c, 0.7)} 0%, ${rgb(c, 0.58)} ${p1.toFixed(1)}%, ${rgb(c, 0.4)} ${p2.toFixed(1)}%, ${rgb(c, 0)} 100%)`;
   }
   function enScene(ctx) { ctx.setTransform(L.dpr * L.s, 0, 0, L.dpr * L.s, L.dpr * L.ox, L.dpr * L.oy); }
   function visible() {
