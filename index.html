@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le secret du chaudron</title>
+<meta name="description" content="Un petit secret mijote dans le chaudron. À découvrir du bout du doigt.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#e9d6cf">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Le secret du chaudron">
+<meta property="og:title" content="Le secret du chaudron">
+<meta property="og:description" content="Un petit secret mijote dans le chaudron. À découvrir du bout du doigt.">
+<meta property="og:url" content="https://nicleox.github.io/chaudron-secret-1ab3/">
+<meta property="og:image" content="https://nicleox.github.io/chaudron-secret-1ab3/apercu.jpg">
+<meta property="og:image:secure_url" content="https://nicleox.github.io/chaudron-secret-1ab3/apercu.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un chaudron de cuivre dans une brume rose et bleue">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<link rel="preload" href="texte.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=c5fd0262">
+<script src="app.js?v=c5fd0262" defer></script>
+</head>
+<body>
+<div id="scene" aria-hidden="true">
+  <img id="decor" src="decor.webp" alt="" decoding="async">
+  <img id="decorFin" alt="">
+  <video id="vAmb" src="ambiance.mp4" muted playsinline loop autoplay preload="auto" disablepictureinpicture disableremoteplayback></video>
+  <video id="vFin" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback></video>
+</div>
+<div id="voile" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<header id="haut">
+  <h1><img id="titre" src="titre.webp" alt="Le secret du chaudron" width="1100" height="286"></h1>
+  <p id="consigne">Le chaudron chauffe…</p>
+</header>
+<div id="medaillon">
+  <img id="reponse" alt="">
+  <canvas id="feuille" role="img" aria-label="Médaillon doré à gratter du bout du doigt" hidden></canvas>
+  <div id="neutre" hidden>Le chaudron garde son secret</div>
+</div>
+<canvas id="fx2" aria-hidden="true"></canvas>
+<div id="eclair" aria-hidden="true"></div>
+<div id="barre">
+  <button id="revoir" type="button" hidden>Revoir</button>
+  <button id="son" type="button" aria-pressed="true" aria-label="Couper le son" title="Son">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/>
+      <path class="ondes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>
+      <path class="barre-son" d="M16 9.5l5 5M21 9.5l-5 5"/>
+    </svg>
+  </button>
+</div>
+<button id="clavier" type="button" hidden>Gratter tout le médaillon d’un coup</button>
+<p id="annonce" class="vh" aria-live="polite"></p>
+<script type="application/json" id="donnees">{"iv":"U+Iq+E/55jA/AKQR","ct":"Diu5kXqxEnGLXWt0l51zpOF/uq3NIxd6yfY3VDi/+LYHMzU8OLCYp1ZIdIIJVNFm2PsijOkpXpxpXwy/6hXzq49ii/RfNJBD0UAsJKKXtdsqoaJzVbJ0NpSyUqL6iJCp+9CW4U/vSo6nH3BTGFU6qHusXJR98poXxRQJNtXPd4ly8zxuZYbM6VybXNKtAWEpP50bU7FfyzZ2RJAoMy9QxXXFD65h8nVDnw9hBJxSWwuJdxWBDdCO8WK1kYXTUd3CCIZkYsiZ31sPhXLhfFOYPqrG0hRg7+dZlPiK6RyLD8yzmEAC1eXheef5gcFwJPOxO3QIAWgINSieDupY8zinySKbF7D3ID3o8awaTH9ZX8LogYTDFlD1H5/NqwYnj4OmDTO+i9hkLbs63y7E/xU5eTinWuc6h/Cy+fy8WmnNbCWgegp7YfAuph780cD37iUg8NZBbKoUcXGKryuKvH0duKK38hGWWWv8gSkbzQQy0KL2Veo08tpr9O5H0h37MZvi0EiiyKIJsQraaX1PuDjH6Zka7CCecB7GmIAT3t04Lg7gfa97b9o2b9/cLobe+pvN8lagzpIN1ch8PEdVjCdjoQ1XkuEBrAVUFv4T78SP6hNbAiatXT6evVInmARpXKJJCmXu6LINuLkBvPi/uB9+G8jO8x/qvKOTYe0I3rWriwGLsmVdL7kVQf0ktq61MDAy1ZRLYs7Q8XGXxf0xjPpNZx/yQOQHYj/lBprnDvZH2ICINRPWKCKEvwwv63sEiEr2RSNIPzYNQWBljwh/5FcOLSW73H8GyTlbR4lBdVpbe20QUvT8t/fUvNhN82LVmLNX3idRmVkJ85HSuNSS5KwzdF85TCSu4OjWL9cO7zxJ/Ed4wXwAzpU5rgbITRGbc5BYlzQTPG3wL/k4IYo90Lk4Kt4qc503TiXQ2Kt5BqOVdoDu5Cgl1RTHDzznbWUOYgW6iSqPFPmn0oOoRMQIXP/pgDO0pvd7Sxq5W8TxLvDAA+aUtLjKLnX2ROgjKfCpzYZnYlVyF1Cg1iyWqGtMaNcj9zhb81I+HOraqZno4ricKRA5goZbjTp6Vp6zCv7tWtrUfYx3DxsUgj+ijMnoOqXiwP1E8zyQzfeKQ2IeoQmtUTIDWr9xi+ItDzh8GW7pUzEcxB8r04AOuN7ywD1cRfQJd2BJ/iCZipjHeVp3mR7zZn1ZFaoDkd8OBoAKI9sYJ8u6plAdm7tgHaQylGkWs/kzKdU2hGluQIwbnPpgvbjvg2m8GKlMV++Y62iO5kTRQ0nT1vcamvzJ5lKA7uEBMRi2V13p0CMglZHNJuF54xmVITfv4iH/EVgKNZIeVyzPvvG7apoFPysssOy2aWBCUZAJfvCh86obyTiz7zZVp2ABqEsysCIr"}</script>
+<noscript><p>Ce petit chaudron a besoin de JavaScript pour livrer son secret.</p></noscript>
+</body>
+</html>
